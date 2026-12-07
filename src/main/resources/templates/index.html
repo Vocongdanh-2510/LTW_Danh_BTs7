@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title>Trang chủ</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <div class="p-4 p-md-5 mb-4 rounded-3 bg-white shadow-sm border">
+        <div class="container-fluid py-2">
+            <h1 class="display-6 fw-bold text-primary">Spring Boot 3 - CRUD API, Swagger 3 &amp; AJAX</h1>
+            <p class="col-md-9 fs-5 text-muted">
+                Hệ thống quản lý <strong>Category</strong> và <strong>Product</strong> xây dựng bằng Spring Boot 3,
+                Spring Data JPA (SQL Server <code>webst2</code>), tài liệu hóa API với <strong>Swagger 3 (OpenAPI 3)</strong>
+                và giao diện <strong>Thymeleaf + Bootstrap 5 + jQuery AJAX</strong>.
+            </p>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <a class="btn btn-primary" th:href="@{/categories}"><i class="bi bi-tags"></i> Quản lý Category (AJAX)</a>
+                <a class="btn btn-success" th:href="@{/products}"><i class="bi bi-box-seam"></i> Quản lý Product (AJAX)</a>
+                <a class="btn btn-warning" th:href="@{/swagger-ui.html}" target="_blank"><i class="bi bi-code-square"></i> Mở Swagger 3 UI</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm card-hover">
+                <div class="card-body">
+                    <h5 class="card-title text-primary"><i class="bi bi-server"></i> Mục 2: CRUD API Category</h5>
+                    <p class="card-text text-muted small">
+                        RESTful API chuẩn cho bảng <code>categories</code> qua <code>/api/category</code>
+                        với model trả về <code>Response(status, message, body)</code>.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm card-hover">
+                <div class="card-body">
+                    <h5 class="card-title text-warning"><i class="bi bi-file-earmark-code"></i> Mục 3: Swagger 3 OpenAPI</h5>
+                    <p class="card-text text-muted small">
+                        Tích hợp <code>springdoc-openapi-starter-webmvc-ui</code>, truy cập tại
+                        <a th:href="@{/swagger-ui.html}" target="_blank">/swagger-ui.html</a>.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 shadow-sm card-hover">
+                <div class="card-body">
+                    <h5 class="card-title text-success"><i class="bi bi-lightning-charge"></i> Mục 4: AJAX CRUD</h5>
+                    <p class="card-text text-muted small">
+                        Gọi API bằng jQuery AJAX (<code>$.ajax</code> + <code>FormData</code>) để Thêm, Sửa, Xóa,
+                        Tìm kiếm và Phân trang Category &amp; Product không tải lại trang.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

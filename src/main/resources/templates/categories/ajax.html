@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/layout}">
+<head>
+    <title>Quản lý Category (AJAX)</title>
+</head>
+<body>
+<section layout:fragment="content">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2 class="fw-bold mb-0"><i class="bi bi-tags text-primary"></i> Quản lý Category (AJAX)</h2>
+            <small class="text-muted">Tương tác RESTful API <code>/api/category</code> không tải lại trang</small>
+        </div>
+        <button class="btn btn-primary" onclick="openCreateModal()">
+            <i class="bi bi-plus-circle"></i> Thêm Category
+        </button>
+    </div>
+
+    <div id="alertBox"></div>
+
+    <!-- Search & Filter -->
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-6">
+                    <input type="text" id="keywordInput" class="form-control" placeholder="Tìm kiếm tên danh mục...">
+                </div>
+                <div class="col-md-2">
+                    <select id="sizeSelect" class="form-select" onchange="loadCategories(0)">
+                        <option value="5" selected>5 / trang</option>
+                        <option value="10">10 / trang</option>
+                        <option value="20">20 / trang</option>
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button class="btn btn-success" onclick="loadCategories(0)">
+                        <i class="bi bi-search"></i> Tìm kiếm
+                    </button>
+                    <button class="btn btn-outline-secondary" onclick="$('#keywordInput').val(''); loadCategories(0);">
+                        <i class="bi bi-arrow-clockwise"></i> Làm mới
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0">
+                <thead class="table-dark">
+                <tr>
+                    <th width="80">ID</th>
+                    <th width="100">Hình ảnh</th>
+                    <th>Tên danh mục</th>
+                    <th width="140">Trạng thái</th>
+                    <th width="160">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody id="categoryTableBody">
+                <tr><td colspan="5" class="text-center py-4 text-muted">Đang tải dữ liệu...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    <nav class="mt-3">
+        <ul class="pagination justify-content-center" id="pagination"></ul>
+    </nav>
+
+    <!-- Create / Edit Modal -->
+    <div class="modal fade" id="categoryModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form id="categoryForm" enctype="multipart/form-data">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title" id="modalTitle">Thêm Category</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="categoryId" name="categoryId">
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Tên danh mục <span class="text-danger">*</span></label>
+                            <input type="text" id="categoryname" name="categoryname" class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Trạng thái</label>
+                            <select id="status" name="status" class="form-select">
+                                <option value="1">Hoạt động (1)</option>
+                                <option value="0">Tạm khóa (0)</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Upload hình ảnh (tùy chọn)</label>
+                            <input type="file" id="icon" name="icon" class="form-control" accept="image/*">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Hoặc URL hình ảnh</label>
+                            <input type="text" id="imageUrl" name="imageUrl" class="form-control" placeholder="https://...">
+                        </div>
+
+                        <div id="previewBox" class="d-none text-center">
+                            <img id="previewImg" src="" alt="Preview" class="thumb-img" style="width: 100px; height: 100px;">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-primary" id="saveBtn">
+                            <i class="bi bi-save"></i> Lưu lại
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<th:block layout:fragment="scripts">
+<script>
+    let currentPage = 0;
+    let categoryModal;
+
+    $(document).ready(function () {
+        categoryModal = new bootstrap.Modal(document.getElementById('categoryModal'));
+        loadCategories(0);
+
+        $('#keywordInput').on('keypress', function (e) {
+            if (e.which === 13) {
+                loadCategories(0);
+            }
+        });
+
+        $('#categoryForm').on('submit', function (e) {
+            e.preventDefault();
+            saveCategory();
+        });
+    });
+
+    function showAlert(message, type) {
+        const html = `<div class="alert alert-${type} alert-dismissible fade show" role="alert">
+            ${escapeHtml(message)}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>`;
+        $('#alertBox').html(html);
+    }
+
+    function loadCategories(page) {
+        currentPage = page;
+        const keyword = $('#keywordInput').val() || '';
+        const size = $('#sizeSelect').val() || 5;
+
+        $.ajax({
+            url: '/api/category/page',
+            type: 'GET',
+            data: { keyword: keyword, page: page, size: size },
+            success: function (res) {
+                const pageData = res.body;
+                renderTable(pageData.content);
+                renderPagination(pageData);
+            },
+            error: function (xhr) {
+                showAlert('Lỗi tải danh sách Category: ' + (xhr.responseJSON?.message || xhr.statusText), 'danger');
+            }
+        });
+    }
+
+    function renderTable(list) {
+        const tbody = $('#categoryTableBody');
+        if (!list || list.length === 0) {
+            tbody.html('<tr><td colspan="5" class="text-center py-4 text-muted">Không có dữ liệu Category nào.</td></tr>');
+            return;
+        }
+        let rows = '';
+        list.forEach(item => {
+            const imgSrc = resolveImageSrc(item.images, 'categories');
+            const badge = item.status === 1
+                ? '<span class="badge bg-success">Hoạt động</span>'
+                : '<span class="badge bg-secondary">Tạm khóa</span>';
+            rows += `
+                <tr>
+                    <td>${item.categoryId}</td>
+                    <td><img src="${escapeHtml(imgSrc)}" class="thumb-img" alt="Category" onerror="this.src='https://via.placeholder.com/80?text=No+Img'"></td>
+                    <td class="fw-semibold">${escapeHtml(item.categoryname)}</td>
+                    <td>${badge}</td>
+                    <td>
+                        <button class="btn btn-warning btn-sm" onclick="openEditModal(${item.categoryId})">
+                            <i class="bi bi-pencil-square"></i> Sửa
+                        </button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteCategory(${item.categoryId})">
+                            <i class="bi bi-trash"></i> Xóa
+                        </button>
+                    </td>
+                </tr>`;
+        });
+        tbody.html(rows);
+    }
+
+    function renderPagination(pageData) {
+        const pag = $('#pagination');
+        pag.empty();
+        if (!pageData || pageData.totalPages <= 1) return;
+
+        pag.append(`<li class="page-item ${pageData.first ? 'disabled' : ''}">
+            <a class="page-link" href="javascript:void(0)" onclick="loadCategories(${pageData.number - 1})">Previous</a>
+        </li>`);
+
+        for (let i = 0; i < pageData.totalPages; i++) {
+            pag.append(`<li class="page-item ${i === pageData.number ? 'active' : ''}">
+                <a class="page-link" href="javascript:void(0)" onclick="loadCategories(${i})">${i + 1}</a>
+            </li>`);
+        }
+
+        pag.append(`<li class="page-item ${pageData.last ? 'disabled' : ''}">
+            <a class="page-link" href="javascript:void(0)" onclick="loadCategories(${pageData.number + 1})">Next</a>
+        </li>`);
+    }
+
+    function openCreateModal() {
+        $('#modalTitle').text('Thêm Category mới');
+        $('#categoryForm')[0].reset();
+        $('#categoryId').val('');
+        $('#previewBox').addClass('d-none');
+        categoryModal.show();
+    }
+
+    function openEditModal(id) {
+        $.ajax({
+            url: '/api/category/' + id,
+            type: 'GET',
+            success: function (res) {
+                const c = res.body;
+                $('#modalTitle').text('Cập nhật Category #' + c.categoryId);
+                $('#categoryId').val(c.categoryId);
+                $('#categoryname').val(c.categoryname);
+                $('#status').val(c.status);
+                $('#imageUrl').val(c.images || '');
+                $('#icon').val('');
+                if (c.images) {
+                    $('#previewImg').attr('src', resolveImageSrc(c.images, 'categories'));
+                    $('#previewBox').removeClass('d-none');
+                } else {
+                    $('#previewBox').addClass('d-none');
+                }
+                categoryModal.show();
+            },
+            error: function (xhr) {
+                showAlert('Không tìm thấy Category: ' + (xhr.responseJSON?.message || xhr.statusText), 'danger');
+            }
+        });
+    }
+
+    function saveCategory() {
+        const id = $('#categoryId').val();
+        const formData = new FormData();
+        formData.append('categoryname', $('#categoryname').val());
+        formData.append('status', $('#status').val());
+        formData.append('imageUrl', $('#imageUrl').val());
+
+        const fileInput = $('#icon')[0];
+        if (fileInput.files.length > 0) {
+            formData.append('icon', fileInput.files[0]);
+        }
+
+        let url = '/api/category/addCategory';
+        let method = 'POST';
+        if (id) {
+            formData.append('categoryId', id);
+            url = '/api/category/updateCategory';
+            method = 'PUT';
+        }
+
+        $.ajax({
+            url: url,
+            type: method,
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function (res) {
+                categoryModal.hide();
+                showAlert(res.message || 'Thao tác thành công!', 'success');
+                loadCategories(currentPage);
+            },
+            error: function (xhr) {
+                showAlert(xhr.responseJSON?.message || 'Có lỗi xảy ra!', 'danger');
+            }
+        });
+    }
+
+    function deleteCategory(id) {
+        if (!confirm('Bạn có chắc muốn xóa Category #' + id + '?\n(Các Product thuộc danh mục này cũng có thể bị ảnh hưởng)')) {
+            return;
+        }
+        $.ajax({
+            url: '/api/category/' + id,
+            type: 'DELETE',
+            success: function (res) {
+                showAlert(res.message || 'Xóa thành công!', 'success');
+                loadCategories(currentPage);
+            },
+            error: function (xhr) {
+                showAlert(xhr.responseJSON?.message || 'Lỗi khi xóa Category!', 'danger');
+            }
+        });
+    }
+</script>
+</th:block>
+</body>
+</html>
