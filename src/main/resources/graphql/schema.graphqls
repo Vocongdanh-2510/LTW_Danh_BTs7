@@ -1,0 +1,81 @@
+type Category {
+    categoryId: ID!
+    categoryname: String!
+    images: String
+    status: Int!
+    products: [Product]
+}
+
+type Product {
+    id: ID!
+    name: String!
+    price: Float!
+    quantity: Int!
+    description: String
+    images: String
+    createdAt: String
+    category: Category
+}
+
+type CategoryPage {
+    content: [Category!]!
+    totalElements: Int!
+    totalPages: Int!
+    number: Int!
+    size: Int!
+    first: Boolean!
+    last: Boolean!
+}
+
+type ProductPage {
+    content: [Product!]!
+    totalElements: Int!
+    totalPages: Int!
+    number: Int!
+    size: Int!
+    first: Boolean!
+    last: Boolean!
+}
+
+input CategoryInput {
+    categoryname: String!
+    images: String
+    status: Int
+}
+
+input ProductInput {
+    name: String!
+    price: Float!
+    quantity: Int!
+    description: String
+    images: String
+    categoryId: ID
+}
+
+type Query {
+    # Home requirements
+    productsOrderByPriceAsc: [Product!]!
+    productsByCategory(categoryId: ID!): [Product!]!
+
+    # Category queries
+    allCategories: [Category!]!
+    categoryById(id: ID!): Category
+    categoriesPage(keyword: String, page: Int = 0, size: Int = 5): CategoryPage!
+
+    # Product queries
+    allProducts: [Product!]!
+    productById(id: ID!): Product
+    productsPage(keyword: String, categoryId: ID, page: Int = 0, size: Int = 5): ProductPage!
+}
+
+type Mutation {
+    # Category CRUD
+    createCategory(input: CategoryInput!): Category!
+    updateCategory(id: ID!, input: CategoryInput!): Category!
+    deleteCategory(id: ID!): Boolean!
+
+    # Product CRUD
+    createProduct(input: ProductInput!): Product!
+    updateProduct(id: ID!, input: ProductInput!): Product!
+    deleteProduct(id: ID!): Boolean!
+}
