@@ -129,3 +129,9 @@ Hoặc chạy trực tiếp class `vn.iotstar.GraphqlAjaxApplication` trong IDE.
 - **Quản lý Product (GraphQL + AJAX):** http://localhost:8092/products
 - **GraphQL Endpoint:** `POST http://localhost:8092/graphql`
 - **GraphiQL Playground:** http://localhost:8092/graphiql
+
+---
+
+## 6. Liên kết các Repository (Theo yêu cầu Mục 6)
+- **Mục 2, 3, 4 (RESTful API, Swagger 3 & AJAX):** https://github.com/Vocongdanh-2510/LTW_Danh_BTs7 (nhánh `main`)
+- **Mục 5 (GraphQL API & AJAX trên Thymeleaf):** https://github.com/Vocongdanh-2510/LTW_Danh_BTs7-no2 (nhánh `main`) — hoặc nhánh `muc5-graphql` tại https://github.com/Vocongdanh-2510/LTW_Danh_BTs7/tree/muc5-graphql
